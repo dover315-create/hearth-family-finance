@@ -1,0 +1,25 @@
+# Local SQLite database and runtime data (live cloud data lives in Firestore)
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+
+# Firebase CLI local cache and debug logs
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Dependencies & environment secrets
+node_modules/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.log

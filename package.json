@@ -1,0 +1,14 @@
+{
+  "name": "hearth-family-finance",
+  "version": "1.0.0",
+  "description": "Holistic automated family finance tracker with smart statement ingestion, spending forecasts, and a self-improving Gemini AI recommendation engine.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node test/verify.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

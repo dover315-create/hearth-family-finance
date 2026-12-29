@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#FAF9F7" />
+  <title>Hearth — Household Finance</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- AUTHENTICATION GATE -->
+  <div id="authGateOverlay" class="auth-gate-overlay">
+    <div class="auth-gate-card">
+      <div class="auth-gate-header">
+        <div class="auth-gate-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5" />
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+            <path d="M12 17c1.65 0 2.5-1.1 2.5-2.4 0-1.5-1.5-2.6-2.5-3.9-1 1.3-2.5 2.4-2.5 3.9 0 1.3.85 2.4 2.5 2.4z" />
+          </svg>
+        </div>
+        <h2 class="auth-gate-title">Hearth</h2>
+        <p class="auth-gate-subtitle">Private household finance workspace.</p>
+      </div>
+
+      <div id="loginErrorMsg" role="alert" class="inline-error-banner" style="display:none;"></div>
+
+      <div id="googleSignInWrap" style="display:none; flex-direction:column; align-items:center; margin-bottom:1rem;">
+        <div id="googleSignInBtn"></div>
+        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.6rem;">or sign in with household passcode</div>
+      </div>
+
+      <div id="firebaseGoogleSignInWrap" style="display:none; flex-direction:column; align-items:center; gap:0.6rem; margin-bottom:1rem;">
+        <button class="btn" type="button" id="firebaseGoogleSignInBtn" onclick="handleFirebaseGoogleSignIn()" style="width:100%; padding:0.72rem;">
+          Sign in with Google
+        </button>
+        <div style="font-size:0.74rem; color:var(--text-muted); text-align:center;">
+          Restricted to authorized household accounts
+        </div>
+      </div>
+
+      <div id="passcodeLoginFields">
+        <div class="form-group">
+          <label for="loginEmailInput">Household email</label>
+          <input type="email" id="loginEmailInput" placeholder="Enter household email" autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="loginPasswordInput">Passcode</label>
+          <input type="password" id="loginPasswordInput" placeholder="Enter household passcode" autocomplete="current-password" />
+        </div>
+        <button class="btn" id="loginSubmitBtn" type="button" style="width:100%; padding:0.68rem;">
+          Sign in
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="appShell" style="display:none;">
+    <div class="mobile-drawer-backdrop" id="mobileDrawerBackdrop" onclick="closeMobileMenu()"></div>
+
+    <!-- MOBILE STICKY TOP HEADER -->
+    <header class="mobile-top-header" id="mobileTopHeader">
+      <div class="mobile-header-left">
+        <button class="icon-btn" type="button" onclick="toggleMobileMenu()" aria-label="Open navigation menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <span id="mobileHeaderViewLabel" class="mobile-header-title">Dashboard</span>
+      </div>
+      <div class="mobile-header-right">
+        <button class="icon-btn" id="mobileThemeToggleBtn" type="button" aria-label="Toggle theme" onclick="toggleThemeMode()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button class="btn btn-sm" type="button" onclick="openAddTransactionModal()">+ Add</button>
+      </div>
+    </header>
+
+    <div class="app-shell-grid">
+      <!-- LEFT SIDEBAR RAIL -->
+      <aside class="sidebar" id="appSidebar">
+        <div>
+          <div class="sidebar-top-row">
+            <button type="button" class="brand" onclick="switchTab('dashboard')" title="Hearth Dashboard">
+              <span class="brand-mark" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 10.5L12 3l9 7.5" />
+                  <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+                  <path d="M12 17c1.65 0 2.5-1.1 2.5-2.4 0-1.5-1.5-2.6-2.5-3.9-1 1.3-2.5 2.4-2.5 3.9 0 1.3.85 2.4 2.5 2.4z" />
+                </svg>
+              </span>
+              <span class="brand-wordmark" id="householdTitle">Hearth</span>
+            </button>
+            <div class="sidebar-utils">
+              <button type="button" class="sidebar-util-btn sidebar-util-hide" title="Search transactions" aria-label="Search transactions" onclick="focusTransactionSearch()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </button>
+              <button type="button" class="sidebar-util-btn sidebar-util-hide" id="themeToggleBtn" title="Toggle theme" aria-label="Toggle theme" onclick="toggleThemeMode()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              </button>
+              <button type="button" class="sidebar-util-btn" title="Collapse sidebar" aria-label="Toggle sidebar width" onclick="toggleSidebarCollapse()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+              </button>
+              <button type="button" class="sidebar-util-btn mobile-drawer-close" title="Close menu" aria-label="Close navigation menu" onclick="closeMobileMenu()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <nav class="nav-tabs" id="mainNav" aria-label="Primary navigation">
+            <button class="nav-tab active" data-tab="dashboard" type="button">
+              <span class="nav-tab-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+                <span class="nav-label">Dashboard</span>
+              </span>
+            </button>
+            <button class="nav-tab" data-tab="accounts" type="button">
+              <span class="nav-tab-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+                <span class="nav-label">Accounts</span>
+              </span>
+            </button>
+            <button class="nav-tab" data-tab="transactions" type="button">
+              <span class="nav-tab-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                <span class="nav-label">Transactions</span>
+              </span>
+            </button>
+            <button class="nav-tab" data-tab="reports" type="button">
+              <span class="nav-tab-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                <span class="nav-label">Reports</span>
+              </span>
+            </button>
+            <button class="nav-tab" data-tab="budget" type="button">
+              <span class="nav-tab-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6z"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+                <span class="nav-label">Budget</span>
+              </span>
+            </button>
+            <button class="nav-tab" data-tab="goals" type="button">
+              <span class="nav-tab-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
+                <span class="nav-label">Goals</span>
+              </span>
+            </button>
+
+            <div class="nav-section-divider"></div>
+
+            <button class="nav-tab" data-tab="upload" type="button">
+              <span class="nav-tab-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span class="nav-label">Import &amp; Receipts</span>
+              </span>
+            </button>
+            <button class="nav-tab" data-tab="vendors" type="button">
+              <span class="nav-tab-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>
+                <span class="nav-label">Merchants &amp; Rules</span>
+              </span>
+            </button>
+            <button class="nav-tab" data-tab="advisor" type="button">
+              <span class="nav-tab-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+                <span class="nav-label">Advice</span>
+              </span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="sidebar-footer">
+          <button class="nav-tab" data-tab="settings" type="button">
+            <span class="nav-tab-left">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span class="nav-label">Settings</span>
+            </span>
+          </button>
+
+          <div class="sidebar-user-bar">
+            <div class="sidebar-avatar" id="sidebarAvatarInitials">JO</div>
+            <div class="sidebar-user-meta">
+              <div class="sidebar-user-name" id="loggedInUserBadge">Jordan</div>
+              <select id="activePartnerSelector" class="sidebar-partner-select" aria-label="Active household profile">
+                <option value="Joint">Joint Household</option>
+                <option value="Partner 1" data-partner-opt="1">Jordan</option>
+                <option value="Partner 2" data-partner-opt="2">Taylor</option>
+              </select>
+            </div>
+            <button type="button" class="sidebar-util-btn sidebar-util-hide" id="logoutBtn" title="Sign out" aria-label="Sign out">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT MAIN WORKSPACE -->
+      <div class="main-workspace">
+        <!-- STICKY TOP VIEW BAR -->
+        <header class="view-topbar">
+          <div class="topbar-left">
+            <h1 class="page-title" id="topbarTitle">Dashboard</h1>
+            <div class="subtabs" id="topbarSubtabs" style="display:none;" role="tablist"></div>
+          </div>
+
+          <div class="topbar-right">
+            <div class="month-nav-group" id="topbarMonthControls">
+              <button type="button" class="month-step-btn" id="prevMonthBtn" title="Previous period" aria-label="Previous period" onclick="stepMonth(-1)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <select id="monthSelector" aria-label="Select period" style="font-weight:500; height:34px; min-width:160px; max-width:225px; white-space:nowrap;"></select>
+              <button type="button" class="month-step-btn" id="nextMonthBtn" title="Next period" aria-label="Next period" onclick="stepMonth(1)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+            <div id="topbarContextActions" style="display:inline-flex; align-items:center; gap:0.5rem;"></div>
+            <button class="btn btn-desktop-add" id="openAddTxBtn" type="button">+ Add transaction</button>
+          </div>
+        </header>
+
+        <main class="workspace-content">
+          <!-- 1. DASHBOARD VIEW -->
+          <section class="view-section active" id="view-dashboard">
+            <div id="dashboardReviewBanner"></div>
+            <div class="grid-2">
+              <div>
+                <div class="card" id="dashNetWorthCard"></div>
+                <div class="card card-flush" id="dashRecentTxCard"></div>
+                <div class="card" id="dashCashflowCard"></div>
+              </div>
+              <div>
+                <div class="card" id="dashBudgetCard"></div>
+                <div class="card" id="dashTopCategoriesCard"></div>
+                <div class="card" id="dashGoalsSnapshotCard"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. ACCOUNTS VIEW (Monarch Img 1 & 10) -->
+          <section class="view-section" id="view-accounts">
+            <div class="card" id="accountsNetWorthHero"></div>
+            <div class="layout-with-rail-wide">
+              <div id="accountsGroupsList"></div>
+              <aside class="summary-rail">
+                <div class="card" id="accountsSummaryRail"></div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- 3. TRANSACTIONS VIEW (Monarch Img 2) -->
+          <section class="view-section" id="view-transactions">
+            <div class="tx-toolbar">
+              <div class="search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted); flex-shrink:0;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="txSearchInput" placeholder="Search merchant, description, or notes..." aria-label="Search transactions" />
+              </div>
+              <select id="txCategoryFilter" aria-label="Filter by category">
+                <option value="">All categories</option>
+              </select>
+              <select id="txTypeFilter" aria-label="Filter by type">
+                <option value="">All types</option>
+                <option value="expense">Expenses</option>
+                <option value="income">Income</option>
+                <option value="transfer">Transfers</option>
+                <option value="one_time">One-time only</option>
+                <option value="receipt">With receipt</option>
+              </select>
+              <select id="txMemberFilter" aria-label="Filter by member">
+                <option value="">All members</option>
+                <option value="Joint">Joint</option>
+                <option value="Partner 1" data-partner-opt="1">Jordan</option>
+                <option value="Partner 2" data-partner-opt="2">Taylor</option>
+              </select>
+              <select id="txSortSelect" aria-label="Sort transactions">
+                <option value="date_desc">Sort: Newest</option>
+                <option value="date_asc">Sort: Oldest</option>
+                <option value="amount_desc">Sort: Largest</option>
+                <option value="amount_asc">Sort: Smallest</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" type="button" onclick="switchTab('vendors')">Edit rules</button>
+            </div>
+
+            <div class="layout-with-rail">
+              <div class="card card-flush" id="transactionsLedgerCard">
+                <div class="ledger-card-top">
+                  <span id="txCountLabel" style="font-size:0.84rem; font-weight:600; color:var(--text-secondary);">All transactions</span>
+                  <button class="btn btn-ghost btn-sm" type="button" id="clearTxFiltersBtn" style="display:none;" onclick="clearTransactionFilters()">Clear filters</button>
+                </div>
+                <div id="transactionsGroupedBody"></div>
+              </div>
+              <aside class="summary-rail">
+                <div class="card" id="transactionsSummaryRail"></div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- 4. REPORTS VIEW (Monarch Img 3 Cash Flow Sankey + Img 4 Spending Donut + Income) -->
+          <section class="view-section" id="view-reports">
+            <!-- Subview 4A: Cash Flow -->
+            <div class="subview-panel active" id="reports-sub-cashflow" role="tabpanel">
+              <div class="report-kpi-grid" id="reportsCashflowKpis"></div>
+              <div class="card" id="reportsSankeyCard"></div>
+            </div>
+
+            <!-- Subview 4B: Spending -->
+            <div class="subview-panel" id="reports-sub-spending" role="tabpanel">
+              <div class="card" id="reportsSpendingCard"></div>
+              <div class="layout-with-rail">
+                <div class="card card-flush" id="reportsSpendingTxCard"></div>
+                <aside class="summary-rail">
+                  <div class="card" id="reportsSpendingSummaryRail"></div>
+                </aside>
+              </div>
+            </div>
+
+            <!-- Subview 4C: Income -->
+            <div class="subview-panel" id="reports-sub-income" role="tabpanel">
+              <div class="report-kpi-grid" id="reportsIncomeKpis"></div>
+              <div class="layout-with-rail">
+                <div class="card card-flush" id="reportsIncomeTxCard"></div>
+                <aside class="summary-rail">
+                  <div class="card" id="reportsIncomeSummaryRail"></div>
+                </aside>
+              </div>
+            </div>
+
+            <!-- Subview 4D: Tax Returns (Annual 1040 & W-2 History 2013-Present) -->
+            <div class="subview-panel" id="reports-sub-taxes" role="tabpanel">
+              <div id="reportsTaxEmptyState" style="display:none;"></div>
+              <div id="reportsTaxPopulated" style="display:none;">
+                <div class="report-kpi-grid" id="reportsTaxKpis"></div>
+                <div class="card" id="reportsTaxChartCard"></div>
+                <div class="card card-flush" id="reportsTaxTableCard"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 5. BUDGET & FORECAST VIEW (Monarch Img 6, 7, 8, 9 + Bridge Plan) -->
+          <section class="view-section" id="view-budget">
+            <!-- Subview 5A: Budget -->
+            <div class="subview-panel active" id="budget-sub-budget" role="tabpanel">
+              <div id="budgetOneTimeNotice"></div>
+              <div class="layout-with-rail">
+                <div id="budgetTableContainer"></div>
+                <aside class="summary-rail">
+                  <div class="card" id="budgetSummaryRail"></div>
+                </aside>
+              </div>
+            </div>
+
+            <!-- Subview 5B: Forecast -->
+            <div class="subview-panel" id="budget-sub-forecast" role="tabpanel">
+              <div class="grid-3" id="forecastKpis" style="margin-bottom:1.25rem;"></div>
+              <div class="card card-flush" id="forecastMatrixCard"></div>
+            </div>
+
+            <!-- Subview 5C: Bridge Plan (Hearth Custom Family Planning Suite) -->
+            <div class="subview-panel" id="budget-sub-bridge" role="tabpanel">
+              <div id="cashWaterfallContainer" style="margin-bottom:1.25rem;"></div>
+              <div class="card" id="dashboardScenarioContainer"></div>
+              <div class="card" id="wealthBreakdownContainer"></div>
+            </div>
+          </section>
+
+          <!-- 6. GOALS VIEW (Monarch Img 5 & 10) -->
+          <section class="view-section" id="view-goals">
+            <div id="goalsContainer"></div>
+          </section>
+
+          <!-- 7. IMPORT & RECEIPTS VIEW -->
+          <section class="view-section" id="view-upload">
+            <div class="grid-2" style="margin-bottom:1.25rem;">
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Bank &amp; Credit Card Statement Import</div>
+                    <div class="card-subtitle">PDF or CSV batch upload with automatic categorization and deduplication</div>
+                  </div>
+                  <button class="btn btn-secondary btn-sm" id="loadSampleCsvBtn" type="button">Load sample CSV</button>
+                </div>
+                <div class="dropzone" id="statementDropzone" role="button" tabindex="0" aria-label="Drop PDF or CSV bank statements here, or click to select files">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted); margin-bottom:0.45rem;" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <div style="font-weight:600; font-size:0.92rem; margin-bottom:0.2rem;">Drop PDF or CSV statements here, or click to browse</div>
+                  <div style="font-size:0.79rem; color:var(--text-muted);">Supports multi-month checking, savings, and credit card PDF/CSV batches</div>
+                  <input type="file" id="statementFileInput" multiple accept=".pdf,.csv,.txt,.tsv,application/pdf" class="sr-only" tabindex="-1" />
+                </div>
+                <div class="form-group" style="margin-top:0.9rem;">
+                  <label for="rawStatementText">Raw statement lines or CSV</label>
+                  <textarea id="rawStatementText" rows="5" placeholder="Drop files above or paste statement rows here..."></textarea>
+                </div>
+                <div style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+                  <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                    <select id="importAccountName" aria-label="Statement account">
+                      <option value="auto">Auto-detect account</option>
+                      <option value="Primary Checking">Primary Checking</option>
+                      <option value="Household Credit Card">Household Credit Card</option>
+                      <option value="Secondary Credit Card">Secondary Credit Card</option>
+                      <option value="High-Yield Savings">High-Yield Savings</option>
+                    </select>
+                    <select id="importMember" aria-label="Statement household member">
+                      <option value="Joint">Joint</option>
+                      <option value="Partner 1" data-partner-opt="1">Jordan</option>
+                      <option value="Partner 2" data-partner-opt="2">Taylor</option>
+                    </select>
+                    <label style="font-size:0.8rem; color:var(--text-secondary); display:inline-flex; align-items:center; gap:0.35rem; cursor:pointer;">
+                      <input type="checkbox" id="useAiParserCheck" style="width:auto;" /> Use Gemini PDF parser
+                    </label>
+                  </div>
+                  <button class="btn" id="previewStatementBtn" type="button">Parse &amp; preview</button>
+                </div>
+              </div>
+
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Recent Imports</div>
+                    <div class="card-subtitle">Manage previously uploaded bank statements</div>
+                  </div>
+                  <button class="btn btn-secondary btn-sm" id="cleanupStatementsBtn" type="button" onclick="cleanupDuplicateStatements()">Clean up duplicates</button>
+                </div>
+                <div id="statementHistoryList"></div>
+              </div>
+            </div>
+
+            <div class="card card-flush" id="statementPreviewCard" style="display:none;">
+              <div class="ledger-card-top">
+                <div>
+                  <div class="card-title" id="previewTitle">Statement Preview</div>
+                  <div class="card-subtitle" id="previewSummaryText">Review parsed rows before importing</div>
+                </div>
+                <button class="btn" id="confirmImportBtn" type="button">Import transactions</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Import</th>
+                      <th>Date</th>
+                      <th>Merchant</th>
+                      <th>Raw Description</th>
+                      <th>Category</th>
+                      <th style="text-align:right;">Amount</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="statementPreviewBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Itemized Store Receipt Sync</div>
+                  <div class="card-subtitle">Match Amazon, Costco, Kroger, and ALDI line items to credit card charges without double counting</div>
+                </div>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                  <button class="btn btn-secondary btn-sm" id="loadSampleBatchReceiptsBtn" type="button" onclick="loadSampleMultiVendorBatch()">Test 4-store batch</button>
+                  <button class="btn btn-secondary btn-sm" id="loadSampleReceiptBtn" type="button" onclick="loadSampleReceiptAndPreview()">Test Costco receipt</button>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; flex-wrap:wrap; gap:0.5rem;">
+                <span style="font-size:0.8rem; font-weight:600; color:var(--text-secondary);">Monthly vendor pull status</span>
+                <div id="vendorSyncSummaryBadge" style="font-size:0.78rem; color:var(--text-muted);">Checking sync coverage...</div>
+              </div>
+              <div id="vendorSyncTrackerGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.75rem; margin-bottom:1.15rem;"></div>
+
+              <div class="grid-equal">
+                <div>
+                  <div class="dropzone" id="receiptDropzone" role="button" tabindex="0" aria-label="Drop receipt files here, or click to select files" style="padding:1.25rem;">
+                    <div style="font-weight:600; font-size:0.88rem; margin-bottom:0.2rem;">Drop receipt files (JSON, CSV, PDF, or photo)</div>
+                    <div style="font-size:0.77rem; color:var(--text-muted);">Local parser + browser photo OCR matched by date and total</div>
+                    <input type="file" id="receiptFileInput" multiple accept=".json,.csv,.pdf,.txt,.jpg,.jpeg,.png,.webp,image/*,application/pdf,application/json,text/csv" capture="environment" class="sr-only" tabindex="-1" />
+                  </div>
+                  <div class="form-group" style="margin-top:0.8rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+                      <label for="rawReceiptText" style="margin:0;">Paste receipt JSON, CSV, or text</label>
+                      <select id="receiptVendorHint" aria-label="Store receipt hint" style="width:auto; padding:0.25rem 0.5rem; font-size:0.76rem;">
+                        <option value="">Auto-detect store</option>
+                        <option value="amazon">Amazon</option>
+                        <option value="costco">Costco</option>
+                        <option value="kroger">Kroger</option>
+                        <option value="aldi">ALDI</option>
+                      </select>
+                    </div>
+                    <textarea id="rawReceiptText" rows="5" placeholder="Drop files above or paste receipt lines..."></textarea>
+                  </div>
+                  <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                    <button class="btn" id="previewReceiptBtn" type="button" onclick="previewReceiptContent()">Extract &amp; match</button>
+                    <button class="btn btn-secondary" type="button" onclick="document.getElementById('receiptFileInput').click()">Upload photo</button>
+                  </div>
+                </div>
+                <div id="receiptPreviewPanel">
+                  <div style="padding:1.1rem; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--bg-subtle); color:var(--text-secondary); font-size:0.82rem; line-height:1.6;">
+                    <strong style="color:var(--text); display:block; margin-bottom:0.4rem;">Monthly receipt workflow</strong>
+                    <ul style="margin-left:1.1rem;">
+                      <li><strong>Amazon &amp; Costco:</strong> Copy the 1-click extractor on the store card while signed in, then drop the JSON file here.</li>
+                      <li><strong>Kroger:</strong> Pull itemized in-store &amp; pickup receipts from your Kroger Plus purchase history.</li>
+                      <li><strong>ALDI:</strong> Upload a receipt photo to run local browser OCR automatically.</li>
+                      <li><strong>Zero double counting:</strong> Linked items appear inside each transaction's detail drawer.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 8. MERCHANTS & RULES VIEW -->
+          <section class="view-section" id="view-vendors">
+            <div class="report-kpi-grid" id="vendorKpis"></div>
+
+            <div class="card card-flush">
+              <div class="ledger-card-top">
+                <div>
+                  <div class="card-title">Merchants Directory</div>
+                  <div class="card-subtitle">Assign a default category or cadence to retroactively update matching transactions</div>
+                </div>
+                <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                  <button class="btn btn-secondary btn-sm" type="button" id="hygieneCleanupBtn" onclick="runDataHygieneCleanup()">Clean up Insurance &amp; P2P</button>
+                  <button class="btn btn-secondary btn-sm" type="button" onclick="consolidateGroceryVendors(true)">Group Groceries + Costco</button>
+                  <button class="btn btn-secondary btn-sm" type="button" onclick="consolidateGroceryVendors(false)">Group Groceries Only</button>
+                </div>
+              </div>
+              <div style="display:flex; gap:0.55rem; flex-wrap:wrap; padding:0.75rem 1.15rem; border-bottom:1px solid var(--border-subtle);">
+                <input type="text" id="vendorSearchInput" aria-label="Filter merchants" placeholder="Filter merchants..." style="flex:1; min-width:200px;" oninput="renderVendorsView()" />
+                <select id="vendorCategoryFilter" aria-label="Filter merchants by category" onchange="renderVendorsView()" style="width:auto;">
+                  <option value="">All categories</option>
+                </select>
+                <select id="vendorTypeFilter" aria-label="Filter merchants by cadence" onchange="renderVendorsView()" style="width:auto;">
+                  <option value="">All cadences</option>
+                  <option value="regular">Regular monthly</option>
+                  <option value="fixed">Fixed recurring</option>
+                  <option value="one_time">One-time</option>
+                </select>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Merchant</th>
+                      <th>Sample Statement Text</th>
+                      <th>Category</th>
+                      <th>Cadence</th>
+                      <th style="text-align:center;">Count</th>
+                      <th style="text-align:right;">Monthly Avg</th>
+                      <th style="text-align:right;">Total</th>
+                      <th>Last Seen</th>
+                    </tr>
+                  </thead>
+                  <tbody id="vendorsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card card-flush">
+              <div class="ledger-card-top">
+                <div>
+                  <div class="card-title">Categorization Rules</div>
+                  <div class="card-subtitle">Keyword patterns automatically applied during statement import</div>
+                </div>
+              </div>
+              <div style="display:flex; gap:0.55rem; flex-wrap:wrap; padding:0.85rem 1.15rem; border-bottom:1px solid var(--border-subtle);">
+                <input type="text" id="newRulePattern" aria-label="Statement keyword pattern" placeholder="Statement keyword (e.g. SUNNY DAYS)" style="flex:1; min-width:190px;" />
+                <input type="text" id="newRuleMerchant" aria-label="Clean merchant name" placeholder="Clean merchant name" style="flex:1; min-width:170px;" />
+                <select id="newRuleCategory" aria-label="Rule category"></select>
+                <button class="btn btn-secondary" id="addRuleBtn" type="button">+ Add rule</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Pattern</th>
+                      <th>Merchant Name</th>
+                      <th>Category</th>
+                      <th>Recurring</th>
+                      <th>Source</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="rulesTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- 9. ADVICE VIEW -->
+          <section class="view-section" id="view-advisor">
+            <div class="grid-3" id="advisorKpis" style="margin-bottom:1.25rem;"></div>
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Savings Recommendations</div>
+                    <div class="card-subtitle">Accept or dismiss ideas to calibrate future suggestions</div>
+                  </div>
+                  <button class="btn btn-secondary btn-sm" id="refreshRecsBtn" type="button">Refresh analysis</button>
+                </div>
+                <div id="advisorRecsList"></div>
+              </div>
+              <div>
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <div class="card-title">Household Preferences</div>
+                      <div class="card-subtitle">Rules learned from your feedback</div>
+                    </div>
+                  </div>
+                  <div id="learnedPreferencesList"></div>
+                </div>
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <div class="card-title">Category Priorities</div>
+                      <div class="card-subtitle">Relative weighting for optimization suggestions</div>
+                    </div>
+                  </div>
+                  <div id="categoryWeightsList"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 10. SETTINGS VIEW -->
+          <section class="view-section" id="view-settings">
+            <div class="grid-equal">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Household &amp; Planning Assumptions</div>
+                    <div class="card-subtitle">Configure paychecks, 401(k), RSU vests, and daycare milestones</div>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="setHouseholdName">Household title</label>
+                  <input type="text" id="setHouseholdName" />
+                </div>
+                <div class="grid-equal" style="gap:0.75rem; margin-bottom:0;">
+                  <div class="form-group">
+                    <label for="setPartner1Name">Partner 1 name</label>
+                    <input type="text" id="setPartner1Name" placeholder="Jordan" />
+                  </div>
+                  <div class="form-group">
+                    <label for="setPartner2Name">Partner 2 name</label>
+                    <input type="text" id="setPartner2Name" placeholder="Taylor" />
+                  </div>
+                </div>
+                <div class="grid-equal" style="gap:0.75rem; margin-bottom:0;">
+                  <div class="form-group">
+                    <label for="setMonthlyIncome">Monthly net income ($)</label>
+                    <input type="number" id="setMonthlyIncome" />
+                  </div>
+                  <div class="form-group">
+                    <label for="setSavingsGoal">Monthly savings target ($)</label>
+                    <input type="number" id="setSavingsGoal" />
+                  </div>
+                </div>
+                <div class="grid-equal" style="gap:0.75rem; margin-bottom:0;">
+                  <div class="form-group">
+                    <label for="setPartner1401kAnnual" id="lblPartner1401k">Partner 1 401(k) annual ($/yr)</label>
+                    <input type="number" id="setPartner1401kAnnual" placeholder="18000" />
+                  </div>
+                  <div class="form-group">
+                    <label for="setPartner2401kPct" id="lblPartner2401k">Partner 2 401(k) (%)</label>
+                    <input type="number" step="0.5" id="setPartner2401kPct" placeholder="6" />
+                  </div>
+                </div>
+                <div class="grid-equal" style="gap:0.75rem; margin-bottom:0;">
+                  <div class="form-group">
+                    <label for="setPartner1RsuNetMonthly" id="lblPartner1Rsu">Partner 1 net RSU vest ($/mo)</label>
+                    <input type="number" step="1" id="setPartner1RsuNetMonthly" placeholder="1820" />
+                  </div>
+                  <div class="form-group">
+                    <label for="setDaycareRateYear1">Year-1 daycare rate ($/mo)</label>
+                    <input type="number" step="10" id="setDaycareRateYear1" placeholder="2200" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="setDaycareRateYear2">Year-2 / full-time daycare rate ($/mo)</label>
+                  <input type="number" step="10" id="setDaycareRateYear2" placeholder="2350" />
+                </div>
+                <div class="form-group">
+                  <label for="setGeminiKey">Gemini API key (optional)</label>
+                  <input type="password" id="setGeminiKey" placeholder="AIzaSy..." />
+                </div>
+                <div class="form-group" id="setGoogleClientIdGroup">
+                  <label for="setGoogleClientId">Google OAuth Client ID (optional)</label>
+                  <input type="text" id="setGoogleClientId" placeholder="123456789-abc.apps.googleusercontent.com" />
+                </div>
+                <button class="btn" id="saveSettingsBtn" type="button">Save settings</button>
+
+                <div id="localPasscodeCard">
+                  <hr style="border:none; border-top:1px solid var(--border); margin:1.35rem 0;" />
+                  <div class="card-title" style="margin-bottom:0.7rem;">Security</div>
+                  <div class="form-group" style="margin-bottom:0.55rem;">
+                    <label for="currentHouseholdPasscode">Current passcode (optional if already authenticated)</label>
+                    <input type="password" id="currentHouseholdPasscode" placeholder="Current household passcode" autocomplete="current-password" />
+                  </div>
+                  <div class="form-group">
+                    <label for="newHouseholdPasscode">Change shared household passcode</label>
+                    <div style="display:flex; gap:0.5rem;">
+                      <input type="password" id="newHouseholdPasscode" placeholder="New passcode (8+ characters)" autocomplete="new-password" />
+                      <button class="btn btn-secondary" id="updatePasscodeBtn" type="button">Update</button>
+                    </div>
+                  </div>
+                </div>
+
+                <hr style="border:none; border-top:1px solid var(--border); margin:1.35rem 0;" />
+                <div class="card-title" style="margin-bottom:0.35rem;">Backup &amp; Data Controls</div>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.8rem;">Export a full JSON snapshot or import it into Firebase to sync across devices.</p>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+                  <button class="btn btn-secondary btn-sm" type="button" onclick="exportHouseholdBackup()">Export JSON backup</button>
+                  <label class="btn btn-secondary btn-sm file-btn-label" style="cursor:pointer; margin:0;">
+                    Import JSON backup
+                    <input type="file" accept=".json,application/json" class="sr-only" onchange="importHouseholdBackupFile(this)" />
+                  </label>
+                </div>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                  <button class="btn btn-danger btn-sm" id="clearDemoBtn" type="button">Clear demo data</button>
+                  <button class="btn btn-secondary btn-sm" id="resetDemoBtn" type="button">Restore demo data</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Smart Budget Builder</div>
+                    <div class="card-subtitle">Generate suggested targets from multi-month history</div>
+                  </div>
+                </div>
+                <div style="background:var(--bg-subtle); border-radius:var(--radius-sm); padding:0.95rem; margin-bottom:1.15rem;">
+                  <div class="form-group" style="margin-bottom:0.65rem;">
+                    <label for="aiBudgetMode">Strategy</label>
+                    <select id="aiBudgetMode">
+                      <option value="smart_trim">Smart Trim — Lock fixed bills, trim variable 8–12%</option>
+                      <option value="historical">Match History — Exact historical average</option>
+                      <option value="max_savings">Max Savings — Trim variable 15–22%</option>
+                    </select>
+                  </div>
+                  <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="sixMonthInsuranceInput">Semi-annual insurance bill ($) (optional, spreads 1/6 monthly)</label>
+                    <input type="number" id="sixMonthInsuranceInput" placeholder="e.g. 1200" />
+                  </div>
+                  <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                    <button class="btn btn-secondary" type="button" onclick="previewAiBudgets()">Preview suggestions</button>
+                    <button class="btn" id="applyAiBudgetsBtn" type="button" style="display:none;" onclick="applyAiBudgets()">Apply budgets</button>
+                  </div>
+                  <div id="aiBudgetPreviewContainer" style="margin-top:0.85rem; display:none;"></div>
+                </div>
+
+                <div class="card-header" style="margin-bottom:0.65rem;">
+                  <div>
+                    <div class="card-title">Monthly Category Budgets</div>
+                    <div class="card-subtitle">Quick edit targets (also editable inline on the Budget tab)</div>
+                  </div>
+                </div>
+                <div id="settingsBudgetsList"></div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE-OVER INSPECTOR DRAWER (Transactions & Accounts) -->
+  <div class="slideover-backdrop" id="slideoverBackdrop" onclick="closeSlideover()"></div>
+  <aside class="slideover-panel" id="detailSlideover" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="slideoverTitle">
+    <div class="slideover-header">
+      <div>
+        <div class="slideover-title" id="slideoverTitle">Details</div>
+        <div style="font-size:0.76rem; color:var(--text-muted);" id="slideoverSubtitle"></div>
+      </div>
+      <button type="button" class="icon-btn" onclick="closeSlideover()" aria-label="Close detail panel">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="slideover-body" id="slideoverBody"></div>
+    <div class="slideover-footer" id="slideoverFooter" style="display:none;"></div>
+  </aside>
+
+  <!-- ADD TRANSACTION / SCAN RECEIPT MODAL -->
+  <div class="modal-backdrop modal-mobile-sheet" id="addTxModal" role="dialog" aria-modal="true" aria-labelledby="addTxModalTitle">
+    <div class="modal add-modal-sheet">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="card-header" style="margin-bottom:0.85rem;">
+        <div class="card-title" id="addTxModalTitle">Add</div>
+        <button class="icon-btn" id="closeAddTxBtn" type="button" aria-label="Close modal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- STEP 0: MOBILE-FIRST QUICK CHOOSER -->
+      <div id="addChooserPane">
+        <div class="quick-add-subtitle">Choose how you want to add to Hearth:</div>
+        <div class="quick-add-grid">
+          <label class="quick-add-tile quick-add-tile-primary" for="quickReceiptCameraInput">
+            <span class="quick-add-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </span>
+            <span class="quick-add-copy">
+              <strong>Take receipt photo</strong>
+              <span>Open camera, snap receipt &amp; auto-parse items</span>
+            </span>
+            <span class="quick-add-chevron" aria-hidden="true">›</span>
+          </label>
+
+          <label class="quick-add-tile" for="quickReceiptLibraryInput">
+            <span class="quick-add-icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </span>
+            <span class="quick-add-copy">
+              <strong>Upload receipt picture</strong>
+              <span>Pick photo(s) from library or files &amp; auto-parse</span>
+            </span>
+            <span class="quick-add-chevron" aria-hidden="true">›</span>
+          </label>
+
+          <button type="button" class="quick-add-tile" id="chooseManualAddBtn">
+            <span class="quick-add-icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </span>
+            <span class="quick-add-copy">
+              <strong>Add manually</strong>
+              <span>Enter an expense, income, or transfer by hand</span>
+            </span>
+            <span class="quick-add-chevron" aria-hidden="true">›</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hidden native file inputs for iOS Safari camera & photo library reliability -->
+      <input type="file" id="quickReceiptCameraInput" accept="image/*" capture="environment" class="sr-only-file" />
+      <input type="file" id="quickReceiptLibraryInput" accept="image/*,.pdf" multiple class="sr-only-file" />
+
+      <!-- MODE SWITCHER (shown once inside Manual or Scan Receipt pane) -->
+      <div id="addModeSwitchWrap" style="display:none; margin-bottom:0.9rem;">
+        <div class="segmented-control segmented-2" id="addModalModeControl" role="tablist" aria-label="Add mode">
+          <button type="button" class="segmented-btn" data-add-mode="manual" role="tab" aria-selected="false">Manual entry</button>
+          <button type="button" class="segmented-btn" data-add-mode="receipt" role="tab" aria-selected="false">Receipt photo</button>
+        </div>
+      </div>
+
+      <!-- PANE A: MANUAL TRANSACTION ENTRY -->
+      <div id="addManualPane" style="display:none;">
+        <div class="form-group">
+          <label>Type</label>
+          <div class="segmented-control" id="addTxTypeControl" role="group" aria-label="Transaction type">
+            <button type="button" class="segmented-btn active" data-tx-type="expense" aria-pressed="true">Expense</button>
+            <button type="button" class="segmented-btn" data-tx-type="income" aria-pressed="false">Income</button>
+            <button type="button" class="segmented-btn" data-tx-type="transfer" aria-pressed="false">Transfer</button>
+          </div>
+          <input type="hidden" id="addTxType" value="expense" />
+        </div>
+        <div id="addTxErrorMsg" role="alert" class="inline-error-banner" style="display:none;"></div>
+        <div class="grid-equal" style="gap:0.75rem; margin-bottom:0;">
+          <div class="form-group">
+            <label for="addTxDate">Date</label>
+            <input type="date" id="addTxDate" />
+          </div>
+          <div class="form-group">
+            <label for="addTxAmount">Amount ($)</label>
+            <input type="number" step="0.01" inputmode="decimal" id="addTxAmount" placeholder="0.00" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="addTxMerchant">Merchant or source</label>
+          <input type="text" id="addTxMerchant" placeholder="e.g. Costco, Sunny Days Childcare, Payroll" />
+        </div>
+        <div class="form-group">
+          <label for="addTxCategory">Category</label>
+          <select id="addTxCategory">
+            <option value="">Auto-detect from merchant name</option>
+          </select>
+        </div>
+        <div class="grid-equal" style="gap:0.75rem; margin-bottom:0;">
+          <div class="form-group">
+            <label for="addTxSpread">Billing period</label>
+            <select id="addTxSpread">
+              <option value="1">Monthly (1x)</option>
+              <option value="6">6-month spread (1/6th)</option>
+              <option value="12">Annual spread (1/12th)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="addTxMember">Member</label>
+            <select id="addTxMember">
+              <option value="Joint">Joint</option>
+              <option value="Partner 1" data-partner-opt="1">Jordan</option>
+              <option value="Partner 2" data-partner-opt="2">Taylor</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label style="display:flex; align-items:center; gap:0.45rem; cursor:pointer; font-weight:500;">
+            <input type="checkbox" id="addTxLearnRule" checked style="width:auto;" />
+            Remember merchant rule for future imports
+          </label>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+          <button class="btn btn-secondary" id="cancelAddTxBtn" type="button">Cancel</button>
+          <button class="btn" id="submitAddTxBtn" type="button">Save transaction</button>
+        </div>
+      </div>
+
+      <!-- PANE B: QUICK RECEIPT PHOTO UPLOAD & PARSE -->
+      <div id="addReceiptPane" style="display:none;">
+        <div class="quick-receipt-pick-row" id="quickReceiptPickRow">
+          <label class="btn" for="quickReceiptCameraInput" style="flex:1; justify-content:center; cursor:pointer;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Take photo
+          </label>
+          <label class="btn btn-secondary" for="quickReceiptLibraryInput" style="flex:1; justify-content:center; cursor:pointer;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            Choose photo
+          </label>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0.75rem;">
+          <label for="quickReceiptVendorHint">Store (optional — auto-detected from receipt)</label>
+          <select id="quickReceiptVendorHint">
+            <option value="">Auto-detect store</option>
+            <option value="aldi">ALDI</option>
+            <option value="costco">Costco Wholesale</option>
+            <option value="kroger">Kroger</option>
+            <option value="amazon">Amazon</option>
+            <option value="target">Target</option>
+            <option value="walmart">Walmart</option>
+            <option value="other">Other store / restaurant</option>
+          </select>
+        </div>
+
+        <div id="quickReceiptErrorMsg" role="alert" class="inline-error-banner" style="display:none;"></div>
+
+        <!-- Thumbnail + Live Scan Progress -->
+        <div id="quickReceiptStatusCard" class="quick-receipt-status" style="display:none;">
+          <img id="quickReceiptThumb" class="quick-receipt-thumb" alt="Receipt preview" style="display:none;" />
+          <div style="flex:1; min-width:0;">
+            <div id="quickReceiptStatusText" style="font-size:0.84rem; font-weight:600; color:var(--text);">Reading receipt...</div>
+            <div id="quickReceiptStatusSub" style="font-size:0.75rem; color:var(--text-muted); margin-top:0.15rem;">Enhancing photo for clean text recognition</div>
+            <div class="quick-receipt-progress-track">
+              <div id="quickReceiptProgressBar" class="quick-receipt-progress-fill" style="width:15%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parsed Receipt Editable Review -->
+        <div id="quickReceiptResultWrap" style="display:none;">
+          <div id="quickReceiptBatchTabs" class="quick-receipt-batch-tabs" style="display:none;"></div>
+          <div id="quickReceiptMatchBanner" class="quick-receipt-match-banner"></div>
+
+          <div class="form-group" style="margin-bottom:0.65rem;">
+            <label for="qrMerchant">Store / Merchant</label>
+            <input type="text" id="qrMerchant" placeholder="e.g. ALDI, Kroger, Costco Wholesale" />
+          </div>
+          <div class="grid-equal" style="gap:0.65rem; margin-bottom:0;">
+            <div class="form-group" style="margin-bottom:0.65rem;">
+              <label for="qrDate">Receipt Date</label>
+              <input type="date" id="qrDate" />
+            </div>
+            <div class="form-group" style="margin-bottom:0.65rem;">
+              <label for="qrTotal">Total ($)</label>
+              <input type="number" step="0.01" inputmode="decimal" id="qrTotal" placeholder="0.00" />
+            </div>
+          </div>
+          <div class="grid-equal" style="gap:0.65rem; margin-bottom:0;">
+            <div class="form-group" style="margin-bottom:0.65rem;">
+              <label for="qrTax">Tax ($)</label>
+              <input type="number" step="0.01" inputmode="decimal" id="qrTax" placeholder="0.00" />
+            </div>
+            <div class="form-group" style="margin-bottom:0.65rem; display:flex; flex-direction:column; justify-content:flex-end;">
+              <button type="button" class="btn btn-secondary btn-sm" id="qrAddItemBtn" style="height:38px;">+ Add item</button>
+            </div>
+          </div>
+
+          <div class="quick-receipt-items-header">
+            <span id="qrItemsCountLabel">Extracted items (0)</span>
+            <button type="button" class="btn-link-subtle" id="qrToggleRawBtn">View scanned text</button>
+          </div>
+          <div id="qrItemsList" class="quick-receipt-items-list"></div>
+          <div id="qrRawTextWrap" style="display:none; margin-top:0.55rem;">
+            <textarea id="qrRawTextArea" rows="4" class="mono" style="font-size:0.74rem;" placeholder="Raw OCR text..."></textarea>
+            <button type="button" class="btn btn-secondary btn-sm" id="qrReparseRawBtn" style="margin-top:0.35rem;">Re-parse edited text</button>
+          </div>
+
+          <label id="qrCreateTxRow" class="quick-receipt-checkbox" style="display:none;">
+            <input type="checkbox" id="qrCreateTxCheck" style="width:auto;" />
+            <span>Also add as a new expense now <small style="color:var(--text-muted);">(leave unchecked to auto-link when your card statement imports)</small></span>
+          </label>
+
+          <div style="display:flex; justify-content:space-between; gap:0.5rem; margin-top:0.9rem;">
+            <button class="btn btn-secondary" id="qrResetBtn" type="button">Scan another</button>
+            <button class="btn" id="qrSaveBtn" type="button" style="flex:1;">Save receipt</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT TAX RETURN DATA MODAL (Form 1040 + W-2 Boxes, No PII Saved) -->
+  <div class="modal-backdrop" id="taxReturnModal" role="dialog" aria-modal="true" aria-labelledby="taxReturnModalTitle">
+    <div class="modal" style="max-width:640px;">
+      <div class="card-header" style="margin-bottom:0.8rem;">
+        <div>
+          <div class="card-title" id="taxReturnModalTitle">Add tax return data</div>
+          <div class="card-subtitle">Enter Form 1040 &amp; W-2 box totals (SSNs and raw PDFs are never saved)</div>
+        </div>
+        <button class="icon-btn" id="closeTaxReturnBtn" type="button" aria-label="Close modal" onclick="closeTaxReturnModal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="tax-scan-strip">
+        <div class="tax-scan-strip-row">
+          <div style="font-size:0.79rem; color:var(--text-secondary); min-width:200px;">
+            <strong style="color:var(--text);">Pre-fill locally:</strong> Scan PDF(s) or photos of paper returns in memory
+          </div>
+          <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+            <label class="btn btn-secondary btn-sm file-btn-label" style="cursor:pointer; margin:0; display:inline-flex; align-items:center; gap:0.35rem;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Upload PDF / photo
+              <input type="file" id="taxPdfPrefillInput" multiple accept=".pdf,image/*,application/pdf" class="sr-only" onchange="handleTaxSingleScanFiles(this)" />
+            </label>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openTaxCamera('single')" style="display:inline-flex; align-items:center; gap:0.35rem;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Take photo
+            </button>
+            <input type="file" id="taxSingleCameraFallbackInput" accept="image/*" capture="environment" class="sr-only" tabindex="-1" onchange="handleTaxSingleScanFiles(this)" />
+          </div>
+        </div>
+        <div id="taxSingleScanStatus" class="tax-scan-status" role="status" aria-live="polite"></div>
+      </div>
+
+      <div id="taxReturnErrorMsg" role="alert" class="inline-error-banner" style="display:none;"></div>
+      <input type="hidden" id="taxEditId" value="" />
+
+      <div class="grid-equal" style="gap:0.75rem; margin-bottom:0;">
+        <div class="form-group">
+          <label for="taxYearInput">Tax Year</label>
+          <input type="number" id="taxYearInput" min="2000" max="2050" placeholder="e.g. 2024" />
+        </div>
+        <div class="form-group">
+          <label for="taxStatusInput">Filing Status</label>
+          <select id="taxStatusInput">
+            <option value="MFJ">Married Filing Jointly</option>
+            <option value="Single">Single</option>
+            <option value="MFS">Married Filing Separately</option>
+            <option value="HOH">Head of Household</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="font-size:0.73rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted); margin:0.25rem 0 0.55rem;">Income (Form 1040 &amp; W-2 Box 1)</div>
+      <div class="grid-equal" style="gap:0.75rem; margin-bottom:0;">
+        <div class="form-group">
+          <label for="taxWagesTotalInput">Total W-2 Wages (1040 Line 1 / Box 1)</label>
+          <input type="number" step="0.01" id="taxWagesTotalInput" class="num" placeholder="0.00" />
+        </div>
+        <div class="form-group">
+          <label for="taxAgiInput">Adjusted Gross Income (1040 Line 11)</label>
+          <input type="number" step="0.01" id="taxAgiInput" class="num" placeholder="Defaults to wages if blank" />
+        </div>
+      </div>
+      <div class="grid-equal" style="gap:0.75rem; margin-bottom:0;">
+        <div class="form-group">
+          <label for="taxPartner1WagesInput" id="lblTaxPartner1Wages">Partner 1 W-2 Box 1 (optional split)</label>
+          <input type="number" step="0.01" id="taxPartner1WagesInput" class="num" placeholder="0.00" oninput="syncTaxSpousalWagesSum()" />
+        </div>
+        <div class="form-group">
+          <label for="taxPartner2WagesInput" id="lblTaxPartner2Wages">Partner 2 W-2 Box 1 (optional split)</label>
+          <input type="number" step="0.01" id="taxPartner2WagesInput" class="num" placeholder="0.00" oninput="syncTaxSpousalWagesSum()" />
+        </div>
+      </div>
+
+      <div style="font-size:0.73rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted); margin:0.35rem 0 0.55rem;">Taxes Paid (Form 1040 &amp; W-2 Boxes 4, 6, 17, 19)</div>
+      <div class="grid-3" style="gap:0.65rem; margin-bottom:0;">
+        <div class="form-group">
+          <label for="taxFedInput">Federal Tax (Line 24 / Box 2)</label>
+          <input type="number" step="0.01" id="taxFedInput" class="num" placeholder="0.00" />
+        </div>
+        <div class="form-group">
+          <label for="taxStateInput">State + Local (Boxes 17 + 19)</label>
+          <input type="number" step="0.01" id="taxStateInput" class="num" placeholder="0.00" />
+        </div>
+        <div class="form-group">
+          <label for="taxFicaInput">FICA SS + Med (Boxes 4 + 6)</label>
+          <input type="number" step="0.01" id="taxFicaInput" class="num" placeholder="0.00" />
+        </div>
+      </div>
+
+      <div style="font-size:0.73rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted); margin:0.35rem 0 0.55rem;">Personal Pre-Tax Savings &amp; Equity (Excludes Employer Match)</div>
+      <div class="grid-3" style="gap:0.65rem; margin-bottom:0;">
+        <div class="form-group">
+          <label for="tax401kInput">Employee 401(k) (Box 12 D/AA)</label>
+          <input type="number" step="0.01" id="tax401kInput" class="num" placeholder="0.00" />
+        </div>
+        <div class="form-group">
+          <label for="taxHsaInput">HSA Contrib. (Box 12 Code W)</label>
+          <input type="number" step="0.01" id="taxHsaInput" class="num" placeholder="0.00" />
+        </div>
+        <div class="form-group">
+          <label for="taxRsuInput">RSU / Equity (Box 14)</label>
+          <input type="number" step="0.01" id="taxRsuInput" class="num" placeholder="0.00" />
+        </div>
+      </div>
+
+      <div class="grid-equal" style="gap:0.75rem; margin-bottom:0;">
+        <div class="form-group">
+          <label for="taxRefundInput">Federal Refund (+) or Owed (-)</label>
+          <input type="number" step="0.01" id="taxRefundInput" class="num" placeholder="Optional (e.g. 1250 or -800)" />
+        </div>
+        <div class="form-group">
+          <label for="taxNotesInput">Milestone note (optional)</label>
+          <input type="text" id="taxNotesInput" placeholder="e.g. Changed jobs, Bought home" />
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding-top:0.5rem; border-top:1px solid var(--border-subtle);">
+        <button class="btn btn-danger btn-sm" id="deleteTaxReturnBtn" type="button" style="display:none;" onclick="deleteTaxReturnFromModal()">Delete year</button>
+        <div style="display:flex; gap:0.5rem; margin-left:auto; flex-wrap:wrap;">
+          <button class="btn btn-secondary" type="button" onclick="closeTaxReturnModal()">Cancel</button>
+          <button class="btn btn-secondary" id="saveAndNextTaxBtn" type="button" onclick="saveTaxReturnFromModal(true)">Save &amp; add next year</button>
+          <button class="btn" id="saveTaxReturnBtn" type="button" onclick="saveTaxReturnFromModal(false)">Save tax year</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BULK IMPORT TAX RETURNS MODAL (Multi-PDF & Paper Photo Batch Upload) -->
+  <div class="modal-backdrop" id="taxBulkModal" role="dialog" aria-modal="true" aria-labelledby="taxBulkModalTitle">
+    <div class="modal tax-bulk-modal">
+      <div class="card-header" style="margin-bottom:0.85rem;">
+        <div>
+          <div class="card-title" id="taxBulkModalTitle">Bulk import tax returns</div>
+          <div class="card-subtitle">Select multiple PDFs or photos of paper returns (2013–present). Pages &amp; W-2s sharing a year merge automatically.</div>
+        </div>
+        <button class="icon-btn" type="button" aria-label="Close modal" onclick="closeTaxBulkModal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div id="taxBulkDropzone" class="dropzone" role="button" tabindex="0" aria-label="Drop tax return PDFs or photos here, or click to select files" style="padding:1.15rem 1.25rem; margin-bottom:0.75rem;">
+        <div style="display:flex; align-items:center; justify-content:center; gap:0.55rem; font-weight:600; font-size:0.9rem; color:var(--text); margin-bottom:0.25rem;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Drop tax return PDFs or photos here, or click to select files
+        </div>
+        <div style="font-size:0.78rem; color:var(--text-muted);">Supports digital &amp; scanned Form 1040 / W-2 PDFs plus JPG, PNG, or WebP photos — processed 100% locally in your browser</div>
+        <input type="file" id="taxBulkFileInput" multiple accept=".pdf,image/*,application/pdf" class="sr-only" tabindex="-1" />
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.9rem;">
+        <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="openTaxCamera('bulk')" style="display:inline-flex; align-items:center; gap:0.35rem;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Take photo(s) with camera
+          </button>
+          <input type="file" id="taxBulkCameraFallbackInput" multiple accept="image/*" capture="environment" class="sr-only" tabindex="-1" onchange="handleTaxBulkFallbackInput(this)" />
+          <button type="button" class="btn btn-secondary btn-sm" onclick="addBlankTaxBulkRow()">+ Add manual year row</button>
+        </div>
+        <button type="button" id="clearTaxBulkBtn" class="btn btn-ghost btn-sm" style="display:none; color:var(--text-muted);" onclick="clearTaxBulkRows()">Clear list</button>
+      </div>
+
+      <div id="taxBulkProgress" class="tax-bulk-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-live="polite">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem;">
+          <span id="taxBulkProgressText" style="font-weight:500; color:var(--text);">Scanning files...</span>
+          <span id="taxBulkProgressPct" class="num" style="color:var(--text-muted); font-weight:600;">0%</span>
+        </div>
+        <div class="tax-progress-track">
+          <div id="taxBulkProgressFill" class="tax-progress-fill"></div>
+        </div>
+      </div>
+
+      <div id="taxBulkErrorMsg" role="alert" class="inline-error-banner" style="display:none;"></div>
+
+      <div id="taxBulkReviewWrap" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.55rem;">
+          <div id="taxBulkSummaryText" style="font-size:0.82rem; font-weight:600; color:var(--text);"></div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">Verify extracted figures below — edit any cell before importing</div>
+        </div>
+        <div class="table-wrap" style="max-height:46vh; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius-sm); margin-bottom:0.9rem;">
+          <table class="tax-bulk-table">
+            <thead>
+              <tr>
+                <th style="width:28px;"><input type="checkbox" id="taxBulkSelectAll" checked aria-label="Select all rows" onchange="toggleAllTaxBulkRows(this.checked)" /></th>
+                <th>Year &amp; Source</th>
+                <th>Status</th>
+                <th style="text-align:right;">Wages (L1)</th>
+                <th style="text-align:right;">AGI (L11)</th>
+                <th style="text-align:right;">Fed Tax (L24)</th>
+                <th style="text-align:right;">State+Loc</th>
+                <th style="text-align:right;">FICA</th>
+                <th style="text-align:right;">Emp 401(k)</th>
+                <th style="text-align:right;">HSA</th>
+                <th style="text-align:right;">RSU</th>
+                <th>Note</th>
+                <th style="width:28px;"></th>
+              </tr>
+            </thead>
+            <tbody id="taxBulkTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; padding-top:0.65rem; border-top:1px solid var(--border-subtle);">
+        <div style="font-size:0.75rem; color:var(--text-muted);">
+          Privacy guarantee: Only numeric box totals are saved — never SSNs, EINs, PDFs, or photos.
+        </div>
+        <div style="display:flex; gap:0.5rem; margin-left:auto;">
+          <button class="btn btn-secondary" type="button" onclick="closeTaxBulkModal()">Cancel</button>
+          <button class="btn" id="confirmTaxBulkBtn" type="button" disabled onclick="confirmTaxBulkImport()">Import tax years</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE CAMERA CAPTURE MODAL (Paper Tax Returns — Falls back to File Picker if no webcam) -->
+  <div class="modal-backdrop modal-nested" id="taxCameraModal" role="dialog" aria-modal="true" aria-labelledby="taxCameraModalTitle">
+    <div class="modal" style="max-width:560px;">
+      <div class="card-header" style="margin-bottom:0.75rem;">
+        <div>
+          <div class="card-title" id="taxCameraModalTitle">Capture paper tax form</div>
+          <div class="card-subtitle" id="taxCameraSubtitle">Hold the Form 1040 or W-2 flat in bright light and tap Capture page</div>
+        </div>
+        <button class="icon-btn" type="button" aria-label="Close camera" onclick="closeTaxCamera()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="tax-camera-frame">
+        <video id="taxCameraVideo" class="tax-camera-video" autoplay playsinline muted></video>
+        <div class="tax-camera-guide"></div>
+      </div>
+      <div id="taxCameraCaptureCount" style="font-size:0.79rem; color:var(--teal); font-weight:600; margin-bottom:0.65rem; display:none;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" type="button" onclick="fallbackTaxCameraToFilePicker()">Upload image file instead</button>
+        <div style="display:flex; gap:0.5rem;">
+          <button class="btn btn-secondary" type="button" onclick="closeTaxCamera()">Done</button>
+          <button class="btn" id="captureTaxCameraBtn" type="button" onclick="captureTaxCameraFrame()">Capture page</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DISMISS RECOMMENDATION MODAL -->
+  <div class="modal-backdrop" id="feedbackModal" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle">
+    <div class="modal">
+      <div class="card-header">
+        <div class="card-title" id="feedbackModalTitle">Why doesn't this fit?</div>
+        <button class="icon-btn" id="closeFeedbackBtn" type="button" aria-label="Close modal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:1rem;">Your feedback updates household preferences so future suggestions stay relevant.</p>
+      <input type="hidden" id="feedbackRecId" />
+      <div class="form-group">
+        <label for="feedbackReason">Reason</label>
+        <select id="feedbackReason">
+          <option value="non_negotiable">Non-negotiable family priority</option>
+          <option value="already_optimized">We already do this</option>
+          <option value="too_much_hassle">Too much effort for the savings</option>
+          <option value="other">Other preference</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="feedbackNotes">Note (optional)</label>
+        <input type="text" id="feedbackNotes" placeholder="e.g. We prefer Costco over ALDI" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+        <button class="btn btn-secondary" id="cancelFeedbackBtn" type="button">Cancel</button>
+        <button class="btn" id="submitFeedbackBtn" type="button">Save &amp; dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL -->
+  <div class="modal-backdrop modal-confirm" id="confirmActionModal" role="dialog" aria-modal="true" aria-labelledby="confirmActionTitle">
+    <div class="modal" style="max-width:410px;">
+      <div class="card-header">
+        <div class="card-title" id="confirmActionTitle">Confirm action</div>
+        <button class="icon-btn" id="closeConfirmActionBtn" type="button" aria-label="Close dialog">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p id="confirmActionMessage" style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:1.2rem; line-height:1.5;"></p>
+      <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+        <button class="btn btn-secondary" id="confirmActionCancelBtn" type="button">Cancel</button>
+        <button class="btn btn-danger-solid" id="confirmActionOkBtn" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
+
+  <!-- MONARCH-STYLE 5-TAB MOBILE BOTTOM BAR -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile navigation">
+    <button type="button" class="mobile-nav-item active" data-mobile-tab="dashboard" onclick="mobileSwitchTab('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button type="button" class="mobile-nav-item" data-mobile-tab="accounts" onclick="mobileSwitchTab('accounts')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+      <span>Accounts</span>
+    </button>
+    <button type="button" class="mobile-nav-item" data-mobile-tab="transactions" onclick="mobileSwitchTab('transactions')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      <span>Transactions</span>
+    </button>
+    <button type="button" class="mobile-nav-item" data-mobile-tab="reports" onclick="mobileSwitchTab('reports')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+      <span>Reports</span>
+    </button>
+    <button type="button" class="mobile-nav-item" data-mobile-tab="budget" onclick="mobileSwitchTab('budget')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6z"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+      <span>Budget</span>
+    </button>
+  </nav>
+
+  <script type="module" src="/firebase-backend.js"></script>
+  <script src="/charts.js"></script>
+  <script src="/views.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

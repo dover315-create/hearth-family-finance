@@ -1,0 +1,310 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Hearth Family Finance (Private Household App)
+// ===============================================================
+//
+// IMPORTANT — BEFORE DEPLOYING TO FIREBASE:
+//   1. Replace the placeholder emails ('partner1@example.com', 'partner2@example.com')
+//      in isAuthorizedHouseholdMember() below with the exact, verified Google
+//      account email addresses of your household members.
+//   2. Optional: If you change HOUSEHOLD_ID in public/firebase-backend.js from
+//      'default' to a custom household slug, update isAuthorizedHousehold() below
+//      so both values match.
+//
+// Authorized Household: 'default' (customizable; matches HOUSEHOLD_ID in
+//   public/firebase-backend.js)
+// Authorized Identities: Verified Firebase Auth emails strictly in:
+//   - 'partner1@example.com'  (REPLACE before deploying)
+//   - 'partner2@example.com'  (REPLACE before deploying)
+//
+// All access outside the explicitly matched paths below is denied
+// by default.
+//
+// Collection: /households/{householdId}/meta/{docId}
+// Document ID: One of:
+//   - 'settings' (configuration map)
+//   - 'categories', 'accounts', 'rules', 'recommendations',
+//     'preferences', 'statements', 'sync_logs', 'tax_returns' (list containers)
+// Fields (settings):
+//   - Either wrapper shape:
+//       - values: map (required, max 100 keys)
+//       - updated_at: string (optional, 1..64 chars)
+//     Or flat key-value shape (no 'values' key, max 100 keys):
+//       - updated_at: string (optional, 1..64 chars)
+//       - <setting_key>: scalar setting values
+// Fields (list-container meta docs):
+//   - items: list (required, max 100 elements for 'tax_returns', max 2000 elements for others)
+//   - updated_at: string (required, 1..64 chars)
+//
+// Collection: /households/{householdId}/tx_months/{monthKey}
+// Document ID: 'YYYY-MM' (regex ^\d{4}-\d{2}$) or 'unknown'
+// Fields:
+//   - month: string (required, immutable on update, must match monthKey, max 16 chars)
+//   - items: list (required, max 2000 elements)
+//   - updated_at: string (required, 1..64 chars)
+//
+// Collection: /households/{householdId}/receipts/{receiptId}
+// Document ID: Receipt identifier (1..128 chars)
+// Fields:
+//   - id: int | string | null (optional, immutable once non-null, string max 128 chars)
+//   - transaction_id: int | string | null (optional, string max 128 chars)
+//   - order_id: string | null (optional, max 128 chars)
+//   - merchant: string (required, 1..200 chars)
+//   - receipt_date: string | null (optional, max 32 chars)
+//   - total_amount: number | null (optional, -1000000..1000000)
+//   - tax_amount: number | null (optional, -100000..100000)
+//   - filename: string | null (optional, max 255 chars)
+//   - status: 'matched' | 'pending' | null (optional)
+//   - vendor_slug: string | null (optional, max 64 chars)
+//   - items: list (required, max 500 elements)
+//   - updated_at: string | null (optional, max 64 chars)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the caller is authenticated via Firebase Auth
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Strict household identity gate: verified email on allowlist only.
+    //
+    // ACTION REQUIRED BEFORE DEPLOYING:
+    // Replace 'partner1@example.com' and 'partner2@example.com' below with your
+    // own verified Google account email addresses (as returned by Firebase Auth).
+    // You may add or remove entries to match the members of your household.
+    function isAuthorizedHouseholdMember() {
+      return isAuthenticated() &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true &&
+             'email' in request.auth.token &&
+             request.auth.token.email is string &&
+             request.auth.token.email in [
+               'partner1@example.com',
+               'partner2@example.com'
+             ];
+    }
+
+    // Restrict all access exclusively to the configured household ID.
+    // Matches HOUSEHOLD_ID = 'default' in public/firebase-backend.js.
+    // To customize, change 'default' here and update HOUSEHOLD_ID in
+    // public/firebase-backend.js to the same identifier.
+    function isAuthorizedHousehold(householdId) {
+      return isAuthorizedHouseholdMember() && householdId == 'default';
+    }
+
+    // Check if a string is non-empty and within [minLen, maxLen]
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string &&
+             val.size() >= minLen &&
+             val.size() <= maxLen;
+    }
+
+    // Check if an optional/nullable string field is valid when present
+    function isOptionalNullableString(data, field, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Check if an optional/nullable number field is within [minVal, maxVal]
+    function isOptionalNullableNumber(data, field, minVal, maxVal) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is number &&
+              data[field] >= minVal &&
+              data[field] <= maxVal);
+    }
+
+    // Check if an optional/nullable ID field is an int or bounded string
+    function isOptionalNullableId(data, field, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             data[field] is int ||
+             isBoundedString(data[field], 1, maxLen);
+    }
+
+    // Check if an optional/nullable enum string field is valid when present
+    function isOptionalNullableEnum(data, field, allowedValues) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string && data[field] in allowedValues);
+    }
+
+    // Allowed meta document IDs
+    function isListMetaDoc(docId) {
+      return docId in [
+        'categories',
+        'accounts',
+        'rules',
+        'recommendations',
+        'preferences',
+        'statements',
+        'sync_logs',
+        'tax_returns'
+      ];
+    }
+
+    function isAllowedMetaDoc(docId) {
+      return docId == 'settings' || isListMetaDoc(docId);
+    }
+
+    // Allowed tx_months document IDs ('YYYY-MM' or 'unknown')
+    function isValidMonthKey(monthKey) {
+      return monthKey == 'unknown' || monthKey.matches('^\\d{4}-\\d{2}$');
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    // Validate /households/{householdId}/meta/settings
+    function isValidSettingsDoc(data) {
+      return data is map &&
+             data.keys().size() <= 100 &&
+             (
+               // Wrapper shape: { values: { ... }, updated_at?: "..." }
+               ('values' in data &&
+                data.values is map &&
+                data.values.keys().size() <= 100 &&
+                data.keys().hasOnly(['values', 'updated_at']) &&
+                (!('updated_at' in data) || isBoundedString(data.updated_at, 1, 64))) ||
+               // Flat top-level key-value shape (no 'values' wrapper)
+               (!('values' in data) &&
+                (!('updated_at' in data) || isBoundedString(data.updated_at, 1, 64)))
+             );
+    }
+
+    // Validate list-container meta documents
+    function isValidListMetaDoc(docId, data) {
+      return data is map &&
+             data.keys().hasOnly(['items', 'updated_at']) &&
+             data.keys().hasAll(['items', 'updated_at']) &&
+             data.items is list &&
+             data.items.size() <= (docId == 'tax_returns' ? 100 : 2000) &&
+             isBoundedString(data.updated_at, 1, 64);
+    }
+
+    // Unified meta document validator
+    function isValidMetaDoc(docId, data) {
+      return (docId == 'settings' && isValidSettingsDoc(data)) ||
+             (isListMetaDoc(docId) && isValidListMetaDoc(docId, data));
+    }
+
+    // Validate /households/{householdId}/tx_months/{monthKey}
+    function isValidTxMonthDoc(monthKey, data) {
+      return data is map &&
+             data.keys().hasOnly(['month', 'items', 'updated_at']) &&
+             data.keys().hasAll(['month', 'items', 'updated_at']) &&
+             isBoundedString(data.month, 1, 16) &&
+             data.month == monthKey &&
+             data.items is list &&
+             data.items.size() <= 2000 &&
+             isBoundedString(data.updated_at, 1, 64);
+    }
+
+    // Validate /households/{householdId}/receipts/{receiptId}
+    function isValidReceiptDoc(data) {
+      return data is map &&
+             data.keys().hasOnly([
+               'id',
+               'transaction_id',
+               'order_id',
+               'merchant',
+               'receipt_date',
+               'total_amount',
+               'tax_amount',
+               'filename',
+               'status',
+               'vendor_slug',
+               'items',
+               'updated_at'
+             ]) &&
+             data.keys().hasAll(['merchant', 'items']) &&
+             isOptionalNullableId(data, 'id', 128) &&
+             isOptionalNullableId(data, 'transaction_id', 128) &&
+             isOptionalNullableString(data, 'order_id', 128) &&
+             isBoundedString(data.merchant, 1, 200) &&
+             isOptionalNullableString(data, 'receipt_date', 32) &&
+             isOptionalNullableNumber(data, 'total_amount', -1000000, 1000000) &&
+             isOptionalNullableNumber(data, 'tax_amount', -100000, 100000) &&
+             isOptionalNullableString(data, 'filename', 255) &&
+             isOptionalNullableEnum(data, 'status', ['matched', 'pending']) &&
+             isOptionalNullableString(data, 'vendor_slug', 64) &&
+             data.items is list &&
+             data.items.size() <= 500 &&
+             isOptionalNullableString(data, 'updated_at', 64);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /households/{householdId} {
+      // No direct reads or writes on the household container document itself
+      allow read, write: if false;
+
+      // 1. Household Metadata & Configuration Documents
+      match /meta/{docId} {
+        allow get: if isAuthorizedHousehold(householdId) &&
+                      isAllowedMetaDoc(docId);
+        allow list: if isAuthorizedHousehold(householdId);
+        allow create: if isAuthorizedHousehold(householdId) &&
+                         isAllowedMetaDoc(docId) &&
+                         isValidMetaDoc(docId, request.resource.data);
+        allow update: if isAuthorizedHousehold(householdId) &&
+                         isAllowedMetaDoc(docId) &&
+                         isValidMetaDoc(docId, request.resource.data);
+        allow delete: if isAuthorizedHousehold(householdId) &&
+                         isAllowedMetaDoc(docId);
+      }
+
+      // 2. Monthly Transaction Shards
+      match /tx_months/{monthKey} {
+        allow get: if isAuthorizedHousehold(householdId) &&
+                      isValidMonthKey(monthKey);
+        allow list: if isAuthorizedHousehold(householdId);
+        allow create: if isAuthorizedHousehold(householdId) &&
+                         isValidMonthKey(monthKey) &&
+                         isValidTxMonthDoc(monthKey, request.resource.data);
+        allow update: if isAuthorizedHousehold(householdId) &&
+                         isValidMonthKey(monthKey) &&
+                         isValidTxMonthDoc(monthKey, request.resource.data) &&
+                         (!('month' in resource.data) ||
+                          request.resource.data.month == resource.data.month);
+        allow delete: if isAuthorizedHousehold(householdId) &&
+                         isValidMonthKey(monthKey);
+      }
+
+      // 3. Itemized Store Receipts
+      match /receipts/{receiptId} {
+        allow read: if isAuthorizedHousehold(householdId);
+        allow create: if isAuthorizedHousehold(householdId) &&
+                         receiptId.size() >= 1 &&
+                         receiptId.size() <= 128 &&
+                         isValidReceiptDoc(request.resource.data);
+        allow update: if isAuthorizedHousehold(householdId) &&
+                         receiptId.size() >= 1 &&
+                         receiptId.size() <= 128 &&
+                         isValidReceiptDoc(request.resource.data) &&
+                         (!('id' in resource.data) ||
+                          resource.data.id == null ||
+                          ('id' in request.resource.data &&
+                           request.resource.data.id == resource.data.id));
+        allow delete: if isAuthorizedHousehold(householdId);
+      }
+    }
+
+    // Default Deny: Explicitly deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

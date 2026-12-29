@@ -1,0 +1,8 @@
+data/
+.firebase/
+.git/
+node_modules/
+test/
+*.log
+*.sqlite*
+.env*

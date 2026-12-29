@@ -1,0 +1,17 @@
+{
+  "name": "Hearth — Household Finance",
+  "short_name": "Hearth",
+  "description": "Private household finance tracker, statement importer, tax history, and cashflow planner",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF9F7",
+  "theme_color": "#C94714",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
